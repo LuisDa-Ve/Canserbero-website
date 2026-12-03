@@ -20,6 +20,10 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 16px);
   -webkit-text-size-adjust: 100%;
+  /* El scroll horizontal sólo se poda en el raíz: en <body> basta
+     para que la barra desaparezca pero NO para que los elementos
+     fijos/absolutos dejen de empujar el documento. */
+  overflow-x: hidden;
 }
 
 body {
@@ -1652,6 +1656,30 @@ code {
   transform: translate(-50%, 0);
 }
 
+/* Variante con enlace (p. ej. "Ver en YouTube"): necesita poder
+   recibir el clic y hacer hueco al texto largo del error. */
+.toast.is-link {
+  pointer-events: auto;
+  max-width: min(92vw, 560px);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.toast__link {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-weight: 700;
+  color: var(--crimson-bright);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.toast__link:hover {
+  color: var(--bone);
+}
+
 /* ====================== REVELADO SCROLL =================== */
 [data-reveal] {
   opacity: 0;
@@ -1808,9 +1836,32 @@ code {
 }
 
 @media (max-width: 560px) {
+  :root {
+    /* "CANSERBERO" en 12vw desbordaba el viewport en móvil:
+       se encoge la escala y el tracking para que quepa centrado.
+       El valor casa con el global (11vw) para que no haya salto
+       al cruzar los 560px. */
+    --fs-hero: clamp(2rem, 10.5vw, 3.5rem);
+  }
+
   .container,
   .container--narrow {
     width: min(100% - 1.75rem, var(--container));
+  }
+
+  /* El título nunca debe pasar del contenedor: si aun así no
+     cabe, se parte en vez de salirse por la derecha. */
+  .hero__title {
+    max-width: 100%;
+    text-align: center;
+    letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .hero__title-line {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   /* El hero suma el retrato: se compacta para no pasar del viewport */

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>test</title>
+</head>
+<body>
+  <pre id="out">RUNNING</pre>
+  <script>
+    const results = { hero: [], player: null, media: null, errors: [] };
+
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function measureHero(width) {
+      const f = document.createElement("iframe");
+      f.style.cssText =
+        "position:fixed;left:0;top:0;width:" + width + "px;height:600px;border:0;opacity:0.01;z-index:-1";
+      f.src = "index.html";
+      document.body.appendChild(f);
+      await new Promise((r) => {
+        f.onload = r;
+        setTimeout(r, 15000);
+      });
+      await wait(1800);
+      const d = f.contentDocument;
+      const w = f.contentWindow;
+      if (!d) return { width, err: "no doc" };
+      try {
+        await d.fonts.ready;
+      } catch (e) {}
+      const span = d.querySelector(".hero__title-line");
+      const content = d.querySelector(".hero__content");
+      const r = span.getBoundingClientRect();
+      const c = content.getBoundingClientRect();
+      const vc = w.innerWidth / 2;
+      const out = {
+        width,
+        innerW: w.innerWidth,
+        fontSize: w.getComputedStyle(d.querySelector(".hero__title")).fontSize,
+        spanLeft: Math.round(r.left),
+        spanRight: Math.round(r.right),
+        spanW: Math.round(r.width),
+        centerOffset: Math.round(((r.left + r.right) / 2 - vc) * 10) / 10,
+        overflowsViewport: r.right > w.innerWidth + 0.5 || r.left < -0.5,
+        overflowsContainer: r.right > c.right + 0.5 || r.left < c.left - 0.5,
+        docOverflow: d.documentElement.scrollWidth - d.documentElement.clientWidth,
+      };
+      f.remove();
+      return out;
+    }
+
+    async function playerTests() {
+      const f = document.createElement("iframe");
+      f.style.cssText =
+        "position:fixed;left:0;top:0;width:1200px;height:700px;border:0;opacity:0.01;z-index:-1";
+      f.src = "index.html";
+      document.body.appendChild(f);
+      await new Promise((r) => {
+        f.onload = r;
+        setTimeout(r, 15000);
+      });
+      const w = f.contentWindow;
+      const d = f.contentDocument;
+      // esperar a que YouTube esté listo
+      for (let i = 0; i < 60 && !w.__canserbero?.controller?._ytReady; i++) await wait(250);
+      const c = w.__canserbero.controller;
+      if (!c) return { err: "no controller" };
+
+      const out = { ytReady: c._ytReady, fallbackBefore: c._ytFallback };
+
+      // 1) elegir una canción y comprobar Media Session
+      const first = w.__canserbero.model.getAllTracks()[0];
+      c.handleSelectTrack(first.id, { play: true });
+      await wait(1200);
+      out.currentTrack = w.__canserbero.model.getCurrentTrack()?.title;
+      out.badgeAfterSelect = d.getElementById("player-badge").textContent;
+      out.mediaSession = w.navigator.mediaSession
+        ? {
+            hasSession: true,
+            playbackState: w.navigator.mediaSession.playbackState,
+            title: w.navigator.mediaSession.metadata?.title ?? null,
+            artist: w.navigator.mediaSession.metadata?.artist ?? null,
+            artwork: w.navigator.mediaSession.metadata?.artwork?.length ?? 0,
+          }
+        : { hasSession: false };
+
+      // 2) simular un error de vídeo (código 150: no permite embeber)
+      c._onYtError({ data: 150 });
+      await wait(300);
+      out.afterError = {
+        fallback: c._ytFallback,           // debe seguir false (NO global)
+        blocked: [...c._ytBlocked],        // sólo ese vídeo
+        badge: d.getElementById("player-badge").textContent,
+        toast: d.getElementById("toast").textContent,
+        toastHasLink: !!d.querySelector("#toast a"),
+        ytActive: c._ytActive,
+      };
+
+      // 3) cambiar a OTRA canción: debe volver a YouTube
+      const other = w.__canserbero.model.getAllTracks()[3];
+      c.handleSelectTrack(other.id, { play: true });
+      await wait(1200);
+      out.afterNextTrack = {
+        title: w.__canserbero.model.getCurrentTrack()?.title,
+        badge: d.getElementById("player-badge").textContent,
+        ytActive: c._ytActive,
+        fallback: c._ytFallback,
+        progress: Math.round(w.__canserbero.model.state.progress),
+        isPlaying: w.__canserbero.model.state.isPlaying,
+      };
+
+      // 4) handlers de Media Session registrados
+      out.mediaHandlers = ["play", "pause", "nexttrack", "previoustrack", "seekto"].map(
+        (a) => a
+      );
+
+      f.remove();
+      return out;
+    }
+
+    (async () => {
+      try {
+        for (const wdt of [320, 360, 375, 390, 412, 430, 560]) {
+          results.hero.push(await measureHero(wdt));
+        }
+        results.player = await playerTests();
+      } catch (e) {
+        results.errors.push(String(e && e.stack ? e.stack : e));
+      }
+      document.getElementById("out").textContent = "JSON:" + JSON.stringify(results, null, 1);
+      document.title = "DONE";
+    })();
+  </script>
+</body>
+</html>

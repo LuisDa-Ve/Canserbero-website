@@ -41,13 +41,24 @@ export const ALBUMS = {
     image: "img/cover-muerte.jpg",
     initials: "M",
   },
+  guia: {
+    id: "guia",
+    label: "Guía para la Acción",
+    year: 2007,
+    released: "31 de diciembre de 2007",
+    tracks: 16,
+    tagline: "Su ópera prima: rima cruda, humor y denuncia desde el barrio.",
+    cover: "linear-gradient(140deg, #2a1c05 0%, #120c03 55%, #e0a92c 175%)",
+    image: "img/cover-guia.jpg",
+    initials: "G",
+  },
   colabs: {
     id: "colabs",
     label: "Colaboraciones / Sencillos",
     year: null,
-    released: "2011 — 2016",
+    released: "2011 — 2022",
     tracks: null,
-    tagline: "Dúos, EP y sencillos sueltos que ampliaron su universo sonoro.",
+    tagline: "Dúos, EP, sencillos y remezclas que ampliaron su universo sonoro.",
     cover: "linear-gradient(140deg, #101a3a 0%, #08080f 55%, #4b5fd6 175%)",
     image: "img/cover-colabs.jpg",
     initials: "C",
@@ -292,6 +303,47 @@ const TRACKS = [
     tags: ["autenticidad", "coherencia", "apodo"],
   },
 
+  /* --------------- GUÍA PARA LA ACCIÓN (2007) ------------------ */
+  {
+    id: "guia-guia-para-la-accion",
+    title: "Guía para la Acción",
+    album: "guia",
+    year: 2007,
+    duration: 243,
+    idea:
+      "El título convertido en método: no un dogma, sino una orden para dejar de mirar.",
+    context:
+      "Canción que da nombre al trabajo con el que circuló por internet a finales de 2007, cuando aún era material inédito para la escena. Aquí Canserbero se presenta sin aparatos: la 'guía' no enseña fórmulas, empuja a actuar. Es el punto de partida de su discurso posterior, donde la conciencia social y la responsabilidad individual aparecen por primera vez juntas.",
+    highlight: [],
+    tags: ["ópera prima", "manifiesto", "2007"],
+  },
+  {
+    id: "guia-canbiate",
+    title: "CANbiate",
+    album: "guia",
+    year: 2007,
+    duration: 232,
+    idea:
+      "Un juego de palabras con 'cambiate': transformar el entorno empieza por transformarse a uno mismo.",
+    context:
+      "La grafía esconde el prefijo 'CAN' de su nombre artístico dentro de una orden directa. Sobre una base dura y un estribillo pegajoso, desarrolla una idea que volvería una y otra vez en su obra: la denuncia sin cambio personal es ruido. Fue una de las primeras canciones que la escena empezó a cantar en vivo con él.",
+    highlight: [],
+    tags: ["transformación", "identidad", "2007"],
+  },
+  {
+    id: "guia-cancion-de-la-prision",
+    title: "CANción de la Prisión",
+    album: "guia",
+    year: 2007,
+    duration: 273,
+    idea:
+      "Crónica carcelaria venezolana: hacinamiento, abuso y una justicia que convierte la espera en castigo.",
+    context:
+      "Una de sus piezas denuncia más tempranas. Mira la prisión desde dentro de la sociedad que la sostiene y evita el morbo: describe el deterioro cotidiano y la indiferencia que lo normaliza. El tema anticipa la línea activista que recorrería todo su catálogo y explica por qué se le sigue leyendo como voz de denuncia.",
+    highlight: [],
+    tags: ["prisión", "denuncia", "justicia"],
+  },
+
   /* --------------- COLABORACIONES / SENCILLOS ------------------- */
   {
     id: "colab-quererer-querernos",
@@ -348,19 +400,52 @@ const TRACKS = [
     highlight: [],
     tags: ["amor", "sencillo", "inglés"],
   },
+  {
+    id: "colab-de-la-vida-como-pelicula",
+    title: "De la Vida Como Película, Tragedia, Comedia y Ficción",
+    album: "colabs",
+    year: 2011,
+    duration: 481,
+    idea:
+      "Ocho minutos que tratan la existencia como un género imposible: drama, risa y mentira a la vez.",
+    context:
+      "Sencillo publicado en 2011 entre 'Vida' y 'Muerte', en pleno ascenso de su fama. El título resume su visión del mundo: la vida se vive como relato y cada uno edita su propia versión. Es una de sus canciones más vistas en YouTube y la que más veces ha encontrado en versiones con letra hechas por fans.",
+    highlight: [],
+    tags: ["existencialismo", "sencillo", "cine"],
+  },
+  {
+    id: "colab-real-slim-shady-remix",
+    title: "Eminem (feat. Canserbero) — The Real Slim Shady (Remix)",
+    album: "colabs",
+    year: 2022,
+    duration: 410,
+    idea:
+      "El montaje soñado por los fans: la técnica de Canserbero encajada en el clásico de Eminem.",
+    context:
+      "No es una colaboración oficial: es una mezcla hecha por aficionados y publicada en 2022 por el creador Leo_Frixi, que acumuló más de diez millones de reproducciones. Funciona porque ambos comparten velocidad de dicción y sentido del humor. Se incluye aquí como homenaje popular, no como parte de su discografía.",
+    highlight: [],
+    tags: ["remix", "fans", "Eminem"],
+  },
 ];
 
 /* ------------------------------------------------------------
-   IDs DE VÍDEO OFICIALES EN YOUTUBE
+   IDs DE VÍDEO EN YOUTUBE
    ------------------------------------------------------------
-   Canales verificados: "CanserberoVEVO" y "El Canserbero"
-   (canal oficial). Cada ID fue contrastado uno a uno con la API
-   oEmbed de YouTube, que devuelve título y autor del vídeo.
+   Casi todos provienen de los canales oficiales "CanserberoVEVO"
+   y "El Canserbero"; la única excepción es la mezcla de fans
+   The Real Slim Shady (Remix), publicada por Leo_Frixi.
+   Cada ID fue contrastado uno a uno con la API oEmbed de YouTube,
+   que devuelve título y autor del vídeo.
 
    Si un ID faltara o YouTube lo retirara, la reproducción cae de
    forma elegante a la simulación (ver MusicController._tick).
    ------------------------------------------------------------ */
 const VIDEO_IDS = {
+  /* Guía para la Acción (2007) */
+  "guia-guia-para-la-accion": "wuIA90RoBjE",
+  "guia-canbiate": "jFMLCkmydQs",
+  "guia-cancion-de-la-prision": "PNmGNsKH1DA",
+
   /* Vida (2010) */
   "vida-y-la-felicidad-que": "FcBl--aRekw",
   "vida-aceptas": "mP7huH_oKpc",
@@ -386,6 +471,8 @@ const VIDEO_IDS = {
   "colab-stop": "Y1A0DXACAfI",
   "colab-give-me-5": "e-5JAgSiko4",
   "colab-stupid-love-story": "wmef2TEPGgo",
+  "colab-de-la-vida-como-pelicula": "QHYHeJHIRRc",
+  "colab-real-slim-shady-remix": "dHhzYOwCILc",
 };
 
 // Enlaza cada pista con su vídeo oficial (idempotente)
@@ -537,6 +624,7 @@ export const FILTERS = [
   { id: "todos", label: "Todos" },
   { id: "vida", label: "Vida (2010)" },
   { id: "muerte", label: "Muerte (2012)" },
+  { id: "guia", label: "Guía (2007)" },
   { id: "colabs", label: "Colaboraciones / Sencillos" },
   { id: "favoritos", label: "Favoritos" },
 ];
@@ -577,6 +665,11 @@ export class MusicModel {
   /** Devuelve los metadatos de un álbum. */
   getAlbum(albumId) {
     return ALBUMS[albumId] ?? null;
+  }
+
+  /** Devuelve TODO el catálogo de álbumes (para pintar portadas). */
+  getAllAlbums() {
+    return ALBUMS;
   }
 
   /** Devuelve el track completo a partir de su id. */

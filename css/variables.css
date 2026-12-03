@@ -39,7 +39,9 @@
   --font-display: "Cinzel", "Playfair Display", Georgia, serif;
   --font-body: "Inter", "Montserrat", system-ui, -apple-system, sans-serif;
 
-  --fs-hero: clamp(3rem, 12vw, 8.5rem);
+  /* 12vw desbordaba el título "CANSERBERO" por la derecha en
+     viewport de 561–730px: se baja a 11vw (cabe con margen). */
+  --fs-hero: clamp(2.6rem, 11vw, 8.5rem);
   --fs-h2: clamp(1.9rem, 4.5vw, 3.1rem);
   --fs-h3: clamp(1.15rem, 2vw, 1.45rem);
   --fs-body: 1rem;

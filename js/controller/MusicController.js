@@ -27,9 +27,17 @@ export class MusicController {
     /* --- Reproducción real vía YouTube IFrame API --- */
     this._yt = null; // instancia de YT.Player
     this._ytReady = false; // el player ya acepta órdenes
-    this._ytFallback = false; // la API falló → seguimos en modo demo
+    this._ytFallback = false; // la API se cayó → demo para TODO el sitio
     this._ytPending = null; // canción elegida mientras carga la API
     this._apiGuardId = null; // aviso de "sin YouTube" a los 10 s
+
+    /* Fallos INDIVIDUALES de vídeo (no apagan YouTube para el resto):
+       _ytRetried = pista a la que ya se le dio un reintento
+       _ytBlocked = pista que YouTube rechaza de forma consistente  */
+    this._ytRetried = new Set();
+    this._ytBlocked = new Set();
+    this._ytCurrentVideoId = null; // último vídeo solicitado al player
+    this._ytWantAutoplay = false; // modo pedido (para el reintento)
 
     /** Frase mostrada en el oráculo (para poder copiarla). */
     this._currentQuote = null;
@@ -43,11 +51,7 @@ export class MusicController {
 
     // La Vista necesita el catálogo de álbumes para pintar portadas
     // sin tener que importar datos del Modelo (desacoplamiento).
-    view.setAlbums({
-      vida: model.getAlbum("vida"),
-      muerte: model.getAlbum("muerte"),
-      colabs: model.getAlbum("colabs"),
-    });
+    view.setAlbums(model.getAllAlbums());
 
     // El Controlador entrega TODOS sus handlers a la Vista
     view.bindEvents({
@@ -58,12 +62,15 @@ export class MusicController {
       onOpenModal: (id) => this.handleOpenModal(id),
       onCloseModal: () => this.handleCloseModal(),
       onTogglePlay: () => this.handleTogglePlay(),
+      onPlay: () => this.handlePlay(),
+      onPause: () => this.handlePause(),
       onPlayFromModal: () => this.handlePlayFromModal(),
       onToggleFavoriteFromModal: () => this.handleToggleFavoriteFromModal(),
       onPrev: () => this.handleSkip(-1),
       onNext: () => this.handleSkip(1),
       onSeek: (ratio) => this.handleSeek(ratio),
       onSeekByStep: (sec) => this.handleSeekByStep(sec),
+      onSeekTo: (sec) => this.handleSeekTo(sec),
       onVolume: (v) => this.handleVolume(v),
       onDrawQuote: () => this.handleDrawQuote(),
       onCopyQuote: () => this.handleCopyQuote(),
@@ -110,14 +117,15 @@ export class MusicController {
   syncPlayer() {
     const track = this.model.getCurrentTrack();
     const album = track ? this.model.getAlbum(track.album) : null;
+    const { isPlaying, progress, volume } = this.model.state;
+    const duration = this.model.state.duration || track?.duration || 0;
 
-    this.view.updatePlayer(track, {
-      isPlaying: this.model.state.isPlaying,
-      progress: this.model.state.progress,
-      duration: this.model.state.duration || track?.duration || 0,
-      volume: this.model.state.volume,
-      album,
-    });
+    const payload = { isPlaying, progress, duration, volume, album };
+
+    this.view.updatePlayer(track, payload);
+
+    // Media Session: metadatos y estado para el bloqueo de pantalla
+    this.view.updateMediaSession(track, payload);
   }
 
   renderTimeline() {
@@ -246,13 +254,31 @@ export class MusicController {
         if (willPlay) this._yt.playVideo();
         else this._yt.pauseVideo();
       } catch {
-        this._onYtError();
+        this._onYtFailure("No se pudo controlar el reproductor: reproducción simulada");
       }
     }
 
     this._syncClock();
     this.syncPlayer();
     this.renderGrid();
+  }
+
+  /** Arranca la reproducción si aún no está sonando (Media Session). */
+  handlePlay() {
+    if (!this.model.getCurrentTrack()) {
+      // Sin selección: arrancamos con la primera visible
+      const first = this.model.getVisibleTracks()[0];
+      if (first) this.handleSelectTrack(first.id, { play: true });
+      return;
+    }
+    if (this.model.state.isPlaying) return;
+    this.handleTogglePlay();
+  }
+
+  /** Pausa si está sonando (Media Session / botón "stop"). */
+  handlePause() {
+    if (!this.model.state.isPlaying) return;
+    this.handleTogglePlay();
   }
 
   handleSkip(direction) {
@@ -297,13 +323,29 @@ export class MusicController {
     this.syncModalVerse();
   }
 
+  /** Salto absoluto a unos segundos concretos (Media Session "seekto"). */
+  handleSeekTo(seconds) {
+    const track = this.model.getCurrentTrack();
+    if (!track || !Number.isFinite(seconds)) return;
+
+    const duration = this.model.state.duration || track.duration;
+    const target = Math.max(0, Math.min(seconds, duration || seconds));
+
+    this.model.setProgress(target);
+    this._seekYoutube(target);
+
+    this.syncPlayer();
+    this.syncModalVerse();
+  }
+
   handleVolume(value) {
     const volume = this.model.setVolume(value);
     if (this._ytActive) {
       try {
         this._yt.setVolume(Math.round(volume * 100));
       } catch {
-        this._onYtError();
+        /* El volumen es cosmético: un fallo aquí no debe
+           silenciar el reproductor del resto del sitio. */
       }
     }
   }
@@ -322,20 +364,35 @@ export class MusicController {
 
   /** ¿Podemos dar órdenes al reproductor de YouTube? */
   get _ytActive() {
-    return Boolean(this._yt && this._ytReady && !this._ytFallback);
+    if (!this._yt || !this._ytReady || this._ytFallback) return false;
+
+    // Un vídeo concreto puede estar bloqueado sin apagar al resto:
+    // mientras esté en curso esa pista trabajamos con el reloj simulado.
+    const current = this.model.getCurrentTrack();
+    return !(current?.videoId && this._ytBlocked.has(current.videoId));
+  }
+
+  /** Refleja en el badge de dónde sale el sonido de la pista actual. */
+  _syncSourceBadge(track) {
+    if (this._ytFallback || !this._ytReady) return;
+
+    if (track?.videoId && this._ytBlocked.has(track.videoId)) {
+      this.view.setSourceBadge(
+        "demo",
+        "Este vídeo no se puede incrustar: reloj simulado. YouTube sigue activo para el resto"
+      );
+    } else {
+      this.view.setSourceBadge(
+        "YouTube",
+        "Reproducción real con los vídeos oficiales de Canserbero"
+      );
+    }
   }
 
   /** Descarga la IFrame API sin bloquear el arranque de la app. */
   _initYoutube() {
-    const fail = () => {
-      if (this._ytFallback) return;
-      this._ytFallback = true;
-      this._ytReady = false;
-      this.view.setSourceBadge(
-        "demo",
-        "YouTube no disponible: reproducción simulada"
-      );
-    };
+    // Fallo de la API en sí: SÍ es global (no hay reproductor).
+    const fail = () => this._onYtFailure("YouTube no disponible: reproducción simulada");
 
     this._apiGuardId = window.setTimeout(fail, 10000);
 
@@ -384,14 +441,13 @@ export class MusicController {
         events: {
           onReady: (e) => this._onYtReady(e),
           onStateChange: (e) => this._onYtState(e),
-          onError: () => this._onYtError(),
+          onError: (e) => this._onYtError(e),
         },
       });
     } catch {
       this._yt = null;
       window.clearTimeout(this._apiGuardId);
-      this._ytFallback = true;
-      this.view.setSourceBadge("demo", "Reproducción simulada");
+      this._onYtFailure("No se pudo crear el reproductor: reproducción simulada");
     }
   }
 
@@ -418,18 +474,21 @@ export class MusicController {
 
     if (!track?.videoId) return;
 
-    try {
-      if (this.model.state.isPlaying) this._yt.loadVideoById(track.videoId);
-      else this._yt.cueVideoById(track.videoId);
-    } catch {
-      this._onYtError();
-    }
+    // Misma ruta de carga que el resto: registra el vídeo pedido,
+    // actualiza el badge y aplica el reintento por pista.
+    this._loadOnYoutube(track, this.model.state.isPlaying);
   }
 
   /** Traduce los estados de YouTube al estado del Modelo. */
   _onYtState(event) {
     const States = window.YT?.PlayerState;
     if (!States) return;
+
+    // Una pista bloqueada ya no la manda YouTube: la gobierna el
+    // reloj simulado, así que sus eventos (PAUSED/ENDED) se ignoran.
+    if (this._ytCurrentVideoId && this._ytBlocked.has(this._ytCurrentVideoId)) {
+      return;
+    }
 
     if (event.data === States.PLAYING) {
       const duration = event.target.getDuration?.();
@@ -454,26 +513,137 @@ export class MusicController {
     }
   }
 
-  /** Vídeo retirado, restringido o sin red: vuelta a la simulación. */
-  _onYtError() {
+  /* ---------------------------------------------------------
+     FALLOS DE VÍDEO (por pista) vs FALLOS DE API (globales)
+     ---------------------------------------------------------
+     · onError → _onYtError: afecta SÓLO al vídeo en curso.
+       Un primer fallo se reintenta una vez; si vuelve a fallar
+       esa pista pasa a modo simulado y el resto del sitio sigue
+       usando YouTube.
+     · Excepciones del propio reproductor → _onYtFailure: ahí sí
+       no hay dónde volver, así que cae todo a demostración.
+     --------------------------------------------------------- */
+
+  /** Un vídeo concreto no se pudo reproducir (código de YouTube). */
+  _onYtError(event) {
+    const code = Number.isFinite(event?.data) ? event.data : null;
+
+    // Sin player operativo esto ya no es "un vídeo": es la API.
+    if (!this._yt || !this._ytReady || this._ytFallback) {
+      this._onYtFailure("YouTube no disponible: reproducción simulada");
+      return;
+    }
+
+    const videoId = this._resolveVideoId();
+    if (!videoId) {
+      this._onYtFailure("Reproductor inutilizable: reproducción simulada");
+      return;
+    }
+
+    // Ya estaba bloqueado: no volvemos a avisar ni a reintentar.
+    if (this._ytBlocked.has(videoId)) return;
+
+    /* --- Reintento ÚNICO por pista --- */
+    if (!this._ytRetried.has(videoId)) {
+      this._ytRetried.add(videoId);
+      try {
+        if (this._ytWantAutoplay) this._yt.loadVideoById(videoId);
+        else this._yt.cueVideoById(videoId);
+        return;
+      } catch {
+        /* Seguimos: se bloquea abajo */
+      }
+    }
+
+    /* --- Se agotó el reintento: esa pista queda en modo simulado --- */
+    this._ytBlocked.add(videoId);
+
+    const track =
+      this.model.getAllTracks().find((t) => t.videoId === videoId) ??
+      this.model.getCurrentTrack();
+
+    const title = track?.title ?? "Este vídeo";
+    const reason = this._ytErrorText(code);
+
+    // Si el usuario había pedido reproducción, el reloj simulado
+    // retoma el control de ESTA pista (sin tocar al resto).
+    if (this._ytWantAutoplay && !this.model.state.isPlaying) {
+      this.model.setPlaying(true);
+    }
+
+    this._syncSourceBadge(track);
+    this.syncPlayer();
+    this.renderGrid();
+
+    if (track?.videoId) {
+      this.view.showToastLink(`«${title}» no se pudo reproducir · ${reason}`, {
+        href: `https://www.youtube.com/watch?v=${encodeURIComponent(track.videoId)}`,
+        label: "Ver en YouTube",
+      });
+    } else {
+      this.view.showToast(`«${title}» no se pudo reproducir · ${reason}`);
+    }
+
+    this._syncClock(); // el reloj simulado retoma SÓLO esta pista
+  }
+
+  /** Fallo del reproductor en sí: no hay alternativa, todo a demo. */
+  _onYtFailure(message) {
     if (this._ytFallback) return;
     this._ytFallback = true;
     this._ytReady = false;
 
-    this.view.setSourceBadge(
-      "demo",
-      "Vídeo no disponible: reproducción simulada"
-    );
-    this.view.showToast("⚠ Vídeo no disponible · modo demostración");
-    this._syncClock(); // el reloj simulado retoma el control
+    this.view.setSourceBadge("demo", message);
+    this.view.showToast(`⚠ ${message}`);
+    this._syncClock();
+  }
+
+  /** Identifica el vídeo que originó el error (API interna → último pedido). */
+  _resolveVideoId() {
+    try {
+      const id = this._yt?.getVideoData?.()?.video_id;
+      if (id) return id;
+    } catch {
+      /* getVideoData no está disponible: usamos el último pedido */
+    }
+    return this._ytCurrentVideoId;
+  }
+
+  /** Traduce el código de error de YouTube a texto entendible. */
+  _ytErrorText(code) {
+    switch (code) {
+      case 2:
+        return "código 2: el identificador del vídeo no es válido";
+      case 5:
+        return "código 5: el reproductor no puede mostrar este contenido";
+      case 100:
+        return "código 100: el vídeo no existe o fue retirado";
+      case 101:
+      case 150:
+        return `código ${code}: el autor no permite reproducirlo fuera de YouTube`;
+      case 200:
+        return "código 200: el vídeo es privado o requiere iniciar sesión";
+      default:
+        return code ? `código ${code}` : "error desconocido del reproductor";
+    }
   }
 
   /** Carga la pista en YouTube (autoplay o en espera). */
   _loadOnYoutube(track, autoplay) {
     if (!track?.videoId) return;
 
+    this._ytCurrentVideoId = track.videoId;
+    this._ytWantAutoplay = Boolean(autoplay);
+
+    // Pista que YouTube rechaza: simulada, sin tocar al resto.
+    if (this._ytBlocked.has(track.videoId)) {
+      this._ytPending = null;
+      this._syncSourceBadge(track);
+      return;
+    }
+
     // API aún cargando: se guarda para cuando esté lista
-    if (!this._ytActive) {
+    if (!this._yt || !this._ytReady || this._ytFallback) {
       if (!this._ytFallback) this._ytPending = track;
       return;
     }
@@ -482,8 +652,9 @@ export class MusicController {
       if (autoplay) this._yt.loadVideoById(track.videoId);
       else this._yt.cueVideoById(track.videoId);
       this._yt.setVolume(Math.round(this.model.state.volume * 100));
+      this._syncSourceBadge(track);
     } catch {
-      this._onYtError();
+      this._onYtFailure("Reproductor inutilizable: reproducción simulada");
     }
   }
 
@@ -493,7 +664,7 @@ export class MusicController {
     try {
       this._yt.seekTo(seconds, true);
     } catch {
-      this._onYtError();
+      this._onYtFailure("Reproductor inutilizable: reproducción simulada");
     }
   }
 
@@ -529,7 +700,7 @@ export class MusicController {
         }
         if (Number.isFinite(current)) this.model.setProgress(current);
       } catch {
-        this._onYtError();
+        this._onYtFailure("Reproductor inutilizable: reproducción simulada");
         return;
       }
 

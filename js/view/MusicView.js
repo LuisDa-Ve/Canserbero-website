@@ -71,6 +71,7 @@ export class MusicView {
 
     this._toastTimer = null;
     this._lastFocused = null;
+    this._msTrackId = null; // última pista publicada en Media Session
   }
 
   /* =========================================================
@@ -167,6 +168,9 @@ export class MusicView {
     window.addEventListener("scroll", () => this._onScroll(), { passive: true });
     this._initReveal();
     this._onScroll();
+
+    /* --- Botones del sistema (bloqueo de pantalla / medios) --- */
+    this.bindMediaSession(handlers);
   }
 
   /* =========================================================
@@ -484,13 +488,42 @@ export class MusicView {
 
   /* -------------------- TOAST -------------------- */
 
-  /** Notificación efímera de confirmación. */
+  /** Notificación efímera de confirmación (sólo texto). */
   showToast(message) {
     const { toast } = this.el;
+    toast.className = "toast";
     toast.textContent = message;
+    this._revealToast(2400);
+  }
+
+  /**
+   * Toast con un enlace accionable (p. ej. "Ver en YouTube").
+   * Se queda más tiempo en pantalla para que dé tiempo a pulsarlo.
+   */
+  showToastLink(message, { href, label = "Abrir", duration = 7000 } = {}) {
+    const { toast } = this.el;
+    toast.className = "toast is-link";
+    toast.textContent = "";
+    toast.append(document.createTextNode(`${message} `));
+
+    if (href) {
+      const link = document.createElement("a");
+      link.className = "toast__link";
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = label;
+      toast.append(link);
+    }
+
+    this._revealToast(duration);
+  }
+
+  /** Muestra el toast ya montado (doble rAF para disparar la transición). */
+  _revealToast(duration) {
+    const { toast } = this.el;
     toast.hidden = false;
 
-    // Doble rAF para que la transición de opacidad se dispare
     requestAnimationFrame(() =>
       requestAnimationFrame(() => toast.classList.add("is-visible"))
     );
@@ -499,7 +532,111 @@ export class MusicView {
     this._toastTimer = setTimeout(() => {
       toast.classList.remove("is-visible");
       setTimeout(() => (toast.hidden = true), 340);
-    }, 2400);
+    }, duration);
+  }
+
+  /* --------------- MEDIA SESSION API ---------------
+     Permite controlar la reproducción desde el bloqueo de
+     pantalla / centros de medios del navegador, sin importar
+     cuál sea. La Vista sólo toca navigator.mediaSession; la
+     decisión de QUÉ reproduce sigue en el Controlador.
+     ------------------------------------------------ */
+
+  /** Registra los botones del sistema (una sola vez). */
+  bindMediaSession(handlers) {
+    if (!("mediaSession" in navigator)) return;
+
+    const set = (action, fn) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, fn);
+      } catch {
+        /* Acción no soportada por este navegador: se ignora */
+      }
+    };
+
+    set("play", () => handlers.onPlay?.());
+    set("pause", () => handlers.onPause?.());
+    set("stop", () => handlers.onPause?.());
+    set("previoustrack", () => handlers.onPrev?.());
+    set("nexttrack", () => handlers.onNext?.());
+    set("seekbackward", (details) =>
+      handlers.onSeekByStep?.(-(details?.seekOffset ?? 10))
+    );
+    set("seekforward", (details) =>
+      handlers.onSeekByStep?.(details?.seekOffset ?? 10)
+    );
+    set("seekto", (details) => {
+      if (Number.isFinite(details?.seekTime)) handlers.onSeekTo?.(details.seekTime);
+    });
+  }
+
+  /**
+   * Pinta metadatos, estado y barra de posición en el sistema.
+   * Se invoca desde el Controlador en cada syncPlayer().
+   */
+  updateMediaSession(track, { isPlaying = false, progress = 0, duration = 0, album } = {}) {
+    if (!("mediaSession" in navigator)) return;
+
+    const ms = navigator.mediaSession;
+
+    try {
+      if (!track) {
+        ms.playbackState = "none";
+        if (this._msTrackId) {
+          ms.metadata = null;
+          this._msTrackId = null;
+        }
+        return;
+      }
+
+      // Los metadatos sólo cambian al cambiar de pista (evita
+      // construir un MediaMetadata cada 250 ms).
+      if (this._msTrackId !== track.id && typeof MediaMetadata !== "undefined") {
+        this._msTrackId = track.id;
+        ms.metadata = new MediaMetadata({
+          title: track.title,
+          artist: "Canserbero",
+          album: album?.label ? `${album.label} (${track.year})` : "Discografía",
+          artwork: this._mediaArtwork(album),
+        });
+      }
+
+      ms.playbackState = isPlaying ? "playing" : "paused";
+
+      if (duration > 0 && typeof ms.setPositionState === "function") {
+        ms.setPositionState({
+          duration,
+          position: Math.max(0, Math.min(progress, duration)),
+          playbackRate: 1,
+        });
+      }
+    } catch {
+      /* Media Session parcialmente soportado: no rompemos la UI */
+    }
+  }
+
+  /** URL absoluta + tipo MIME de la portada para el artwork. */
+  _mediaArtwork(album) {
+    if (!album?.image) return [];
+
+    let src;
+    try {
+      src = new URL(album.image, document.baseURI).href;
+    } catch {
+      return [];
+    }
+
+    const type = /\.jpe?g$/i.test(album.image)
+      ? "image/jpeg"
+      : /\.webp$/i.test(album.image)
+        ? "image/webp"
+        : /\.png$/i.test(album.image)
+          ? "image/png"
+          : null;
+
+    const entry = { src, sizes: "512x512" };
+    if (type) entry.type = type;
+    return [entry];
   }
 
   /* =========================================================
