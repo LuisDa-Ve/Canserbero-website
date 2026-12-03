@@ -1,0 +1,91 @@
+/* =============================================================
+   variables.css — TOKENS DE DISEÑO
+   ------------------------------------------------------------
+   Paleta "dark mode estético":
+   · Negros profundos     → base del lienzo
+   · Grises carbón        → superficies elevadas
+   · Rojo carmesí/sangre  → acento emocional (la "muerte")
+   · Blanco hueso         → texto principal (la "vida")
+   Tipografías:
+   · Cinzel / Playfair    → títulos dramáticos
+   · Inter / Montserrat   → lectura y UI
+   ============================================================= */
+
+:root {
+  /* ---------- Paleta base ---------- */
+  --black: #0a0a0b;          /* negro profundo */
+  --black-soft: #101012;     /* negro con leve calor */
+  --charcoal: #17171a;       /* gris carbón */
+  --charcoal-2: #1f1f23;     /* carbón elevado */
+  --charcoal-3: #2a2a2f;     /* carbón borde */
+  --smoke: #3a3a41;          /* humo (bordes suaves) */
+
+  /* ---------- Texto ---------- */
+  --bone: #f4f1ea;           /* blanco hueso */
+  --bone-dim: #c9c5bb;       /* hueso atenuado */
+  --muted: #8b8781;          /* texto secundario */
+
+  /* ---------- Acentos ---------- */
+  --crimson: #c81e2e;        /* carmesí */
+  --crimson-bright: #ff2d43; /* carmesí encendido */
+  --blood: #7a0d17;          /* sangre profunda */
+  --blood-glow: rgba(200, 30, 46, 0.35);
+
+  /* ---------- Utilidades semánticas ---------- */
+  --success: #6fbf8f;
+  --overlay: rgba(6, 6, 7, 0.82);
+
+  /* ---------- Tipografías ---------- */
+  --font-display: "Cinzel", "Playfair Display", Georgia, serif;
+  --font-body: "Inter", "Montserrat", system-ui, -apple-system, sans-serif;
+
+  --fs-hero: clamp(3rem, 12vw, 8.5rem);
+  --fs-h2: clamp(1.9rem, 4.5vw, 3.1rem);
+  --fs-h3: clamp(1.15rem, 2vw, 1.45rem);
+  --fs-body: 1rem;
+  --fs-sm: 0.9rem;
+  --fs-xs: 0.78rem;
+
+  /* ---------- Espaciado (escala consistente) ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* ---------- Radios, bordes y sombras ---------- */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --border: 1px solid rgba(244, 241, 234, 0.08);
+  --border-strong: 1px solid rgba(244, 241, 234, 0.16);
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.6);
+  --shadow-crimson: 0 10px 40px rgba(200, 30, 46, 0.28);
+
+  /* ---------- Layout ---------- */
+  --container: 1200px;
+  --container-narrow: 820px;
+  --nav-height: 68px;
+  --player-height: 84px;
+
+  /* ---------- Motion ---------- */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 180ms;
+  --dur: 320ms;
+  --dur-slow: 700ms;
+
+  /* ---------- Glassmorphism ---------- */
+  --glass-bg: rgba(23, 23, 26, 0.62);
+  --glass-border: rgba(244, 241, 234, 0.1);
+  --glass-blur: 16px;
+}
