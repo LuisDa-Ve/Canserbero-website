@@ -516,10 +516,39 @@ code {
   position: relative;
 }
 
+.section--discografia {
+  background-color: var(--black-soft);
+  background-image:
+    linear-gradient(180deg, rgba(10, 10, 11, 0.56), rgba(10, 10, 11, 0.7)),
+    url("../img/Fondo_section_2.webp");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  border-block: var(--border);
+}
+
+.section--timeline {
+  background-color: var(--black-soft);
+  background-image:
+    linear-gradient(180deg, rgba(10, 10, 11, 0.56), rgba(10, 10, 11, 0.7)),
+    url("../img/Fondo_section_1.webp");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  border-block: var(--border);
+}
+
 .section--oracle {
-  background:
-    linear-gradient(180deg, transparent, rgba(122, 13, 23, 0.14) 45%, transparent),
-    var(--black-soft);
+  background-color: var(--black-soft);
+  background-image:
+    linear-gradient(180deg, rgba(10, 10, 11, 0.56), rgba(10, 10, 11, 0.7)),
+    url("../img/fondo_section_3.webp");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   border-block: var(--border);
 }
 
@@ -1153,7 +1182,14 @@ code {
 .footer {
   border-top: var(--border);
   padding-block: var(--space-8);
-  background: var(--black-soft);
+  background-color: var(--black-soft);
+  background-image:
+    linear-gradient(rgba(10, 10, 11, 0.58), rgba(10, 10, 11, 0.72)),
+    url("../img/fondo_footer.webp");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 .footer__inner {
@@ -1832,6 +1868,28 @@ code {
   .timeline__dot {
     left: 3px;
     top: 0.4rem;
+  }
+
+  .section--discografia,
+  .section--timeline,
+  .section--oracle,
+  .footer {
+    background-attachment: scroll;
+    background-size: 100% 100%, auto 62vh;
+    background-repeat: no-repeat, repeat-y;
+  }
+
+  .section--discografia {
+    background-position: center, 68% top;
+  }
+
+  .section--timeline,
+  .footer {
+    background-position: center, center top;
+  }
+
+  .section--oracle {
+    background-position: center, 72% top;
   }
 }
 

@@ -60,7 +60,7 @@ export const ALBUMS = {
     tracks: null,
     tagline: "Dúos, EP, sencillos y remezclas que ampliaron su universo sonoro.",
     cover: "linear-gradient(140deg, #101a3a 0%, #08080f 55%, #4b5fd6 175%)",
-    image: "img/cover-colabs.jpg",
+    image: "img/Fondo_cancion_sin_album.webp",
     initials: "C",
   },
 };
@@ -425,6 +425,20 @@ const TRACKS = [
       "No es una colaboración oficial: es una mezcla hecha por aficionados y publicada en 2022 por el creador Leo_Frixi, que acumuló más de diez millones de reproducciones. Funciona porque ambos comparten velocidad de dicción y sentido del humor. Se incluye aquí como homenaje popular, no como parte de su discografía.",
     highlight: [],
     tags: ["remix", "fans", "Eminem"],
+    image: "img/Fondo_cancion_xEminem.webp",
+  },
+  {
+    id: "colab-improvisacion-vehiculo",
+    title: "Can - Improvisando",
+    album: "colabs",
+    year: 2011,
+    duration: 300,
+    idea:
+      "Tirone rapeando de forma improvisada en un vehículo con sus amigos cercanos.",
+    context:
+      "Registro casero de Canserbero improvisando sobre una base, rodeado de sus amigos más cercanos dentro de un vehículo. Muestra su faceta más espontánea y sin filtros, lejos de la estructura de estudio.",
+    highlight: [],
+    tags: ["improvisación", "freestyle", "sencillo"],
   },
 ];
 
@@ -473,11 +487,46 @@ const VIDEO_IDS = {
   "colab-stupid-love-story": "wmef2TEPGgo",
   "colab-de-la-vida-como-pelicula": "QHYHeJHIRRc",
   "colab-real-slim-shady-remix": "dHhzYOwCILc",
+  "colab-improvisacion-vehiculo": "VDBN0xHD1Uc",
 };
 
-// Enlaza cada pista con su vídeo oficial (idempotente)
+/* ------------------------------------------------------------
+   ARCHIVOS DE AUDIO LOCALES (carpeta /covers)
+   ------------------------------------------------------------ */
+const AUDIO_URLS = {
+  "vida-y-la-felicidad-que": "covers/Y La Felicidad Qué   Cancerbero.m4a",
+  "vida-aceptas": "covers/Aceptas.m4a",
+  "vida-hace-falta-sonar": "covers/Hace Falta Soñar   Canserbero.m4a",
+  "vida-pensando-en-ti": "covers/Pensando en Ti   Canserbero.m4a",
+  "vida-perdiendo-la-fe": "covers/Perdiendo la Fe   Canserbero.m4a",
+  "vida-ley-del-hielo": "covers/Ley del Hielo   Canserbero.m4a",
+  "vida-vida": "covers/Vida   Canserbero.m4a",
+  "muerte-cest-la-mort": "covers/C est La Mort   Canserbero.m4a",
+  "muerte-es-epico": "covers/Es Épico   El Canserbero.m4a",
+  "muerte-en-el-valle-de-las-sombras": "covers/En El Valle De Las Sombras   Cancerbero.m4a",
+  "muerte-mundo-de-piedra": "covers/Mundo de Piedra   Canserbero.m4a",
+  "muerte-llovia": "covers/Llovía   Canserbero.m4a",
+  "muerte-jeremias-17-5": "covers/Jeremias 17-5   Canserbero.m4a",
+  "muerte-el-primer-trago": "covers/El Primer Trago   Canserbero.m4a",
+  "muerte-de-mi-muerte": "covers/De Mi Muerte   Canserbero.m4a",
+  "muerte-ser-vero": "covers/Ser Vero   Canserbero.m4a",
+  "guia-guia-para-la-accion": "covers/Guía Para la Acción   Canserbero.m4a",
+  "guia-canbiate": "covers/Canbiate.m4a",
+  "guia-cancion-de-la-prision": "covers/Canción de la Prisión.m4a",
+  "colab-quererer-querernos": "covers/Querer Querernos.m4a",
+  "colab-stop": "covers/Stop [Apa y Can]   Canserbero.m4a",
+  "colab-give-me-5": "covers/Buenas Noches.m4a",
+  "colab-stupid-love-story": "covers/Stupid Love Story   Canserbero   Apache.m4a",
+  "colab-de-la-vida-como-pelicula":
+    "covers/De_la_Vida_Como_Pelicula,_Tragedia,_Comedia_y_Ficcion_Canserbe.m4a",
+  "colab-real-slim-shady-remix": "covers/The Real Slim Shady (Remix).m4a",
+  "colab-improvisacion-vehiculo": "covers/Canserbero-Improvisando.m4a",
+};
+
+// Enlaza cada pista con sus recursos locales y metadatos de vídeo.
 TRACKS.forEach((track) => {
   track.videoId = VIDEO_IDS[track.id] ?? null;
+  track.audioUrl = AUDIO_URLS[track.id] ?? null;
 });
 
 /* ------------------------------------------------------------

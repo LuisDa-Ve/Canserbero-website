@@ -221,7 +221,7 @@ export class MusicView {
           style="--cover:${album.cover}; animation-delay:${Math.min(i * 45, 360)}ms"
         >
           <div class="track-card__cover">
-            ${this._coverImg(album, track.title)}
+            ${this._coverImg(album, track.title, track.image)}
             <span class="track-card__initials">${album.initials}</span>
             <span class="track-card__album-tag">${album.label} · ${track.year}</span>
             <span class="track-card__playing" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -295,7 +295,7 @@ export class MusicView {
 
     modal.modalCover.style.setProperty("--cover", album.cover);
     modal.modalCoverMark.textContent = album.initials;
-    this._paintCover(modal.modalCoverImg, album);
+    this._paintCover(modal.modalCoverImg, album, track.image);
     this._setYtLink(modal.modalYt, track);
     modal.modalMeta.textContent = `${album.label} · ${track.year} · ${this.formatTime(track.duration)}`;
     modal.modalTitle.textContent = track.title;
@@ -366,7 +366,7 @@ export class MusicView {
       el.album.textContent = `${album.label} · ${track.year} · Canserbero`;
       el.cover.style.setProperty("--cover", album.cover);
       el.coverMark.textContent = album.initials;
-      this._paintCover(el.coverImg, album);
+      this._paintCover(el.coverImg, album, track.image);
       this._setYtLink(el.ytLink, track);
       el.play.setAttribute("aria-label", isPlaying ? "Pausar" : "Reproducir");
     } else {
@@ -378,14 +378,15 @@ export class MusicView {
   }
 
   /**
-   * Indica de dónde sale el sonido: "YouTube" o "demo".
-   * El Controlador lo llama al conectar/desconectar la IFrame API.
+   * Indica de dónde sale el sonido: "Local", "YouTube" o "demo".
+   * El Controlador lo llama al conectar/desconectar el reproductor.
    */
   setSourceBadge(text, title) {
     if (!this.el.badge) return;
     this.el.badge.textContent = text;
     this.el.badge.title = title;
-    this.el.badge.dataset.source = text === "YouTube" ? "youtube" : "demo";
+    this.el.badge.dataset.source =
+      text === "Local" ? "local" : text === "YouTube" ? "youtube" : "demo";
   }
 
   /** Apunta el enlace "Ver vídeo" al vídeo oficial (o lo oculta). */
@@ -403,10 +404,10 @@ export class MusicView {
    * Pinta la portada real sobre el gradiente de respaldo.
    * Si el álbum no tiene imagen, se limpia el <img> y queda el gradiente.
    */
-  _paintCover(imgEl, album) {
+  _paintCover(imgEl, album, imageOverride) {
     if (!imgEl) return;
 
-    const src = album?.image;
+    const src = imageOverride ?? album?.image;
     if (!src) {
       imgEl.hidden = true;
       imgEl.removeAttribute("src");
@@ -422,12 +423,13 @@ export class MusicView {
   }
 
   /** Markup de portada para las tarjetas (con respaldo si falla). */
-  _coverImg(album, title) {
-    if (!album?.image) return "";
+  _coverImg(album, title, imageOverride) {
+    const src = imageOverride ?? album?.image;
+    if (!src) return "";
     return `<img
       class="cover-img"
-      src="${this._esc(album.image)}"
-      alt="Portada de ${this._esc(album.label)} — ${this._esc(title)}"
+      src="${this._esc(src)}"
+      alt="Portada de ${this._esc(album?.label ?? "")} — ${this._esc(title)}"
       loading="lazy"
       decoding="async"
       data-cover

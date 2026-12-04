@@ -25,7 +25,7 @@
 
   <!-- MVC en Frontend: variables primero, estilos globales después -->
   <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20261203-3" />
 </head>
 
 <body>
@@ -181,14 +181,14 @@
          3) SECCIÓN INTERACTIVA: DISCOGRAFÍA & EXPLORADOR
             (el grid lo pinta la Vista desde el Modelo)
          ========================================================= -->
-    <section class="section" id="discografia">
+    <section class="section section--discografia" id="discografia">
       <div class="container">
         <header class="section__header" data-reveal>
           <p class="section__eyebrow">01 — Explorador</p>
           <h2 class="section__title">Discografía Interactiva</h2>
           <p class="section__lead">
             Busca por título o palabra clave, filtra por álbum y guarda tus favoritos.
-            Todo tu estado se conserva en <code>localStorage</code>.
+            Todo tu estado se conserva de forma local.
           </p>
         </header>
 
@@ -265,7 +265,7 @@
     <!-- =========================================================
          7) LÍNEA DE TIEMPO — LEGADO
          ========================================================= -->
-    <section class="section" id="legado">
+    <section class="section section--timeline" id="legado">
       <div class="container">
         <header class="section__header" data-reveal>
           <p class="section__eyebrow">03 — Legado</p>
@@ -295,10 +295,9 @@
         <strong>Créditos de imagen:</strong> retrato y banner de Canserbero desde
         Wikimedia Commons (CC BY 3.0, autor LOR DESIGNER MAKER / CC0); portadas de
         <em>Guía para la Acción</em>, <em>Vida</em>, <em>Muerte</em> y colaboraciones
-        pertenecen a sus respectivos sellos y se usan con fines de tributo. El audio se
-        reproduce desde los vídeos de YouTube (canales oficiales <em>El Canserbero</em> y
-        <em>CanserberoVEVO</em>; la mezcla de fans <em>The Real Slim Shady (Remix)</em>
-        pertenece a su creador).
+        pertenecen a sus respectivos sellos y se usan con fines de tributo. Todas las
+        canciones del catálogo se reproducen desde los archivos locales MP3/M4A de
+        <em>/covers</em>.
       </p>
     </div>
   </footer>
@@ -421,16 +420,6 @@
 
   <!-- Notificación toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-
-  <!-- =========================================================
-       HOST DEL REPRODUCTOR DE YOUTUBE (IFrame API)
-       Se mantiene fuera del flujo visual: el iframe de1x1 px
-       sigue "visible" para el navegador (nunca display:none),
-       así YouTube permite la reproducción.
-       ========================================================= -->
-  <div class="yt-host" aria-hidden="true">
-    <div id="yt-player"></div>
-  </div>
 
   <!-- Punto de entrada MVC (ES6 Modules) -->
   <script type="module" src="js/app.js"></script>
