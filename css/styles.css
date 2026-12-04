@@ -1870,26 +1870,27 @@ code {
     top: 0.4rem;
   }
 
+  .cover-play {
+    inset: auto 0.75rem 0.75rem auto;
+    width: 44px;
+    height: 44px;
+    opacity: 1;
+    transform: none;
+  }
+
   .section--discografia,
   .section--timeline,
-  .section--oracle,
+  .section--oracle {
+    background-color: var(--black-soft);
+    background-image: none;
+    background-attachment: scroll;
+  }
+
   .footer {
     background-attachment: scroll;
-    background-size: 100% 100%, auto 62vh;
-    background-repeat: no-repeat, repeat-y;
-  }
-
-  .section--discografia {
-    background-position: center, 68% top;
-  }
-
-  .section--timeline,
-  .footer {
-    background-position: center, center top;
-  }
-
-  .section--oracle {
-    background-position: center, 72% top;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
   }
 }
 
